@@ -3,3 +3,5 @@ ortools
 pandas
 google-genai
 pydeck
+requests
+streamlit-geolocation

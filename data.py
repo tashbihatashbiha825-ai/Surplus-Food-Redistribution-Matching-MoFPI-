@@ -1,9 +1,12 @@
-"""Sample NGO and Donor locations around LPU / Phagwara / Jalandhar for demo."""
+"""Sample NGO and Donor records around LPU / Phagwara / Jalandhar."""
 
 SAMPLE_NGOS = [
     {
         "id": "NGO_1",
-        "name": "Asha Kiran Shelter (Phagwara)",
+        "name": "Asha Kiran Shelter",
+        "address": "Phagwara, Punjab",
+        "email": "ashakiran.demo@example.com",
+        "phone": "919876500001",
         "lat": 31.2240,
         "lon": 75.7708,
         "capacity_kg": 40.0,
@@ -11,7 +14,10 @@ SAMPLE_NGOS = [
     },
     {
         "id": "NGO_2",
-        "name": "Seva Langar Trust (Jalandhar Cantt)",
+        "name": "Seva Langar Trust",
+        "address": "Jalandhar Cantt, Punjab",
+        "email": "sevalangar.demo@example.com",
+        "phone": "919876500002",
         "lat": 31.2896,
         "lon": 75.6295,
         "capacity_kg": 60.0,
@@ -19,7 +25,10 @@ SAMPLE_NGOS = [
     },
     {
         "id": "NGO_3",
-        "name": "Pehal Community Kitchen (Rama Mandi)",
+        "name": "Pehal Community Kitchen",
+        "address": "Rama Mandi, Jalandhar",
+        "email": "pehal.demo@example.com",
+        "phone": "919876500003",
         "lat": 31.3005,
         "lon": 75.6162,
         "capacity_kg": 35.0,
@@ -31,6 +40,7 @@ SAMPLE_DONORS = [
     {
         "id": "DONOR_1",
         "name": "LPU Central Mess",
+        "address": "Lovely Professional University, Phagwara",
         "food": "Dal, Rice & Paneer",
         "qty_kg": 30.0,
         "shelf_life_hrs": 3.0,
@@ -41,6 +51,7 @@ SAMPLE_DONORS = [
     {
         "id": "DONOR_2",
         "name": "Grand Haveli Event Hall",
+        "address": "GT Road, Phagwara-Jalandhar Highway",
         "food": "Mixed Veg & Roti",
         "qty_kg": 45.0,
         "shelf_life_hrs": 2.5,
@@ -50,7 +61,8 @@ SAMPLE_DONORS = [
     },
     {
         "id": "DONOR_3",
-        "name": "Goraya Highway Banquet (Tight Shelf-Life)",
+        "name": "Goraya Highway Banquet",
+        "address": "Goraya, Punjab",
         "food": "Milk Sweets & Curry",
         "qty_kg": 20.0,
         "shelf_life_hrs": 0.35,
