@@ -1,21 +1,22 @@
 # Surplus Food Redistribution Matching (MoFPI)
 
-Built for **NEXTGEN AI Hackathon 2026** under the **AI for Social Impact** theme.
+Built for **NEXTGEN AI Hackathon 2026** (School of CSE, LPU) under **Theme 03: AI for Social Impact**.
 
 ## Problem
-Surplus food from kitchens, hostels, and events often goes to waste before it can reach NGOs in time due to short shelf-life and lack of coordinated pickup routing.
+Surplus food from kitchens, hostel messes, and events often spoils before reaching NGOs due to short shelf-life, uncoordinated timing, and inefficient pickup routing.
 
-## Solution
-A Multi-Agent + Operations Research prototype that:
-1. **Intake Agent (Gemini AI):** Extracts food items, estimated weight (kg), and safe shelf-life from natural language donor messages.
-2. **Matching & Routing Agent (OR-Tools):** Matches donors to NGOs under shelf-life, quantity, distance, and time-window constraints, and computes an optimized pickup route.
-3. **Dispatch & Impact Agent (Gemini AI):** Generates coordinator/driver dispatch summaries and tracks live waste avoided, meals served, and CO2 emissions saved.
+## Solution (Multi-Agent + OR-Tools Architecture)
+1. **Agent 1 — Intake & Shelf-Life Agent (Gemini AI):** Extracts structured food items, estimated weight (kg), and shelf-life (hours) from natural English/Hinglish text (with rule-based offline fallback).
+2. **Agent 2 — Matching & Route Optimizer (Google OR-Tools):**
+   - `pywraplp` (SCIP Linear Solver) matches donors to NGOs under **shelf-life vs travel time**, **quantity vs capacity**, **Haversine distance**, and **time-window** constraints, plus outputs constraint diagnostics for unmatched batches.
+   - `pywrapcp` (Routing Solver) computes the shortest pickup/drop sequence.
+3. **Agent 3 — Dispatch & Impact Agent (Gemini AI):** Generates coordinator/driver dispatch briefs and tracks live food saved, meals served, and CO2 emissions avoided.
 
-## Tech Stack & Tools
-- **UI:** Streamlit
-- **Optimization:** Google OR-Tools (`pywraplp` + `pywrapcp`)
+## Tech Stack & Libraries
+- **UI & Deployment:** Streamlit, PyDeck (interactive route map), Streamlit Community Cloud
+- **Optimization:** Google OR-Tools (`pywraplp`, `pywrapcp`)
 - **Generative / Agentic AI:** Google GenAI SDK (`gemini-2.5-flash`)
-- **Data:** Sample LPU / Phagwara / Jalandhar NGO & Donor dataset (`data.py`)
+- **Data:** Python, Pandas, LPU/Phagwara/Jalandhar sample donor & NGO dataset (`data.py`)
 
 ## Run Locally
 ```bash

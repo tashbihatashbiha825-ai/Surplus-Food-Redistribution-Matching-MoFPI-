@@ -1,4 +1,4 @@
-"""OR-Tools matching and pickup route optimization."""
+"""OR-Tools matching, constraint diagnostics, and pickup route optimization."""
 
 import math
 from ortools.constraint_solver import pywrapcp, routing_enums_pb2
@@ -15,29 +15,44 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * earth_radius_km * math.asin(math.sqrt(a))
 
 
-def match_donors_to_ngos(donors: list, ngos: list, avg_speed_kmph: float = 25.0) -> list:
-    """Match donors to NGOs respecting shelf-life, quantity, distance, and time windows."""
+def match_donors_to_ngos(
+    donors: list, ngos: list, avg_speed_kmph: float = 25.0
+) -> tuple[list, list]:
+    """
+    Match donors to NGOs respecting shelf-life, quantity, distance, and time windows.
+    Returns (matches, unmatched_diagnostics).
+    """
     if not donors or not ngos:
-        return []
+        return [], []
 
     solver = pywraplp.Solver.CreateSolver("SCIP")
     if not solver:
-        return []
+        return [], []
 
     x = {}
     distances = {}
+    rejection_reasons = {}
 
     for i, d in enumerate(donors):
+        rejection_reasons[i] = []
         for j, n in enumerate(ngos):
             dist = haversine_km(d["lat"], d["lon"], n["lat"], n["lon"])
-            travel_hrs = dist / avg_speed_kmph
+            travel_hrs = dist / max(avg_speed_kmph, 1.0)
             distances[(i, j)] = round(dist, 2)
 
-            can_deliver = (
-                travel_hrs <= d["shelf_life_hrs"]
-                and d["available_till_hr"] <= n["open_till_hr"]
-            )
-            max_kg = min(d["qty_kg"], n["capacity_kg"]) if can_deliver else 0
+            shelf_ok = travel_hrs <= d["shelf_life_hrs"]
+            window_ok = d["available_till_hr"] <= n["open_till_hr"]
+
+            if not shelf_ok:
+                rejection_reasons[i].append(
+                    f"{n['name']}: travel {travel_hrs:.2f}h > shelf-life {d['shelf_life_hrs']}h"
+                )
+            elif not window_ok:
+                rejection_reasons[i].append(
+                    f"{n['name']}: pickup window ({d['available_till_hr']}:00) > NGO close ({n['open_till_hr']}:00)"
+                )
+
+            max_kg = min(d["qty_kg"], n["capacity_kg"]) if (shelf_ok and window_ok) else 0
             x[(i, j)] = solver.NumVar(0, max_kg, f"x_{i}_{j}")
 
     for i, d in enumerate(donors):
@@ -54,29 +69,51 @@ def match_donors_to_ngos(donors: list, ngos: list, avg_speed_kmph: float = 25.0)
 
     status = solver.Solve()
     matches = []
+    allocated_by_donor = {i: 0.0 for i in range(len(donors))}
+
     if status == pywraplp.Solver.OPTIMAL:
         for (i, j), var in x.items():
             allocated = round(var.solution_value(), 1)
             if allocated > 0.5:
+                allocated_by_donor[i] += allocated
                 matches.append(
                     {
                         "donor": donors[i],
                         "ngo": ngos[j],
                         "allocated_kg": allocated,
                         "distance_km": distances[(i, j)],
-                        "eta_mins": round((distances[(i, j)] / avg_speed_kmph) * 60),
+                        "eta_mins": round((distances[(i, j)] / max(avg_speed_kmph, 1.0)) * 60),
                     }
                 )
-    return matches
+
+    unmatched = []
+    for i, d in enumerate(donors):
+        remaining = round(d["qty_kg"] - allocated_by_donor[i], 1)
+        if remaining > 0.5:
+            if len(rejection_reasons[i]) == len(ngos):
+                reason = "All NGOs blocked by constraints (" + "; ".join(rejection_reasons[i][:2]) + ")"
+            else:
+                reason = "Eligible NGO capacity full or partially saturated"
+            unmatched.append(
+                {
+                    "donor_name": d["name"],
+                    "food": d["food"],
+                    "unmatched_kg": remaining,
+                    "shelf_life_hrs": d["shelf_life_hrs"],
+                    "reason": reason,
+                }
+            )
+
+    return matches, unmatched
 
 
 def optimize_pickup_route(stops: list) -> tuple[list, float]:
     """Order pickup and drop stops using OR-Tools RoutingModel."""
-    if len(stops) <= 2:
-        total_km = (
-            round(haversine_km(stops[0]["lat"], stops[0]["lon"], stops[1]["lat"], stops[1]["lon"]), 2)
-            if len(stops) == 2
-            else 0.0
+    if len(stops) <= 1:
+        return stops, 0.0
+    if len(stops) == 2:
+        total_km = round(
+            haversine_km(stops[0]["lat"], stops[0]["lon"], stops[1]["lat"], stops[1]["lon"]), 2
         )
         return stops, total_km
 
